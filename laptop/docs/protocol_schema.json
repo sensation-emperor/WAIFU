@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WAIFU Protocol Messages",
+  "description": "Standard message formats exchanged between WAIFU Android app and Windows laptop server.",
+  "version": "1.0",
+  "definitions": {
+    "hello": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "hello" },
+        "version": { "type": "string" },
+        "client_id": { "type": "string" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["type", "version", "client_id", "timestamp"]
+    },
+    "heartbeat": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "heartbeat" },
+        "version": { "type": "string" },
+        "msg_id": { "type": "string" },
+        "user_present": { "type": "boolean" },
+        "face_present": { "type": "boolean" },
+        "expression": { "type": "string" },
+        "pose": { "type": "string" },
+        "activity": { "type": "string" },
+        "light": { "type": "string" },
+        "mic_state": { "type": "string" },
+        "timestamp": { "type": "integer" },
+        "personality": { "type": "string" },
+        "face_confidence": { "type": "number" },
+        "pose_confidence": { "type": "number" },
+        "expression_confidence": { "type": "number" },
+        "camera_frame": { "type": ["string", "null"] }
+      },
+      "required": [
+        "type", "version", "msg_id", "user_present", "face_present", "expression",
+        "pose", "activity", "light", "mic_state", "timestamp", "personality",
+        "face_confidence", "pose_confidence", "expression_confidence"
+      ]
+    },
+    "speech": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "speech" },
+        "version": { "type": "string" },
+        "msg_id": { "type": "string" },
+        "transcript": { "type": "string" },
+        "user_present": { "type": "boolean" },
+        "expression": { "type": "string" },
+        "activity": { "type": "string" },
+        "personality": { "type": "string" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["type", "version", "msg_id", "transcript", "user_present", "expression", "activity", "personality", "timestamp"]
+    },
+    "notification": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "notification" },
+        "version": { "type": "string" },
+        "msg_id": { "type": "string" },
+        "title": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["type", "version", "msg_id", "title", "text", "timestamp"]
+    },
+    "interrupt": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "interrupt" },
+        "version": { "type": "string" },
+        "msg_id": { "type": "string" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["type", "version", "msg_id", "timestamp"]
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "command" },
+        "version": { "type": "string" },
+        "response_id": { "type": "string" },
+        "text": { "type": "string" },
+        "emotion": { "type": "string" },
+        "intensity": { "type": "number" },
+        "voice_style": { "type": "string" },
+        "pauses": { "type": "array", "items": { "type": "integer" } },
+        "sound_fx": { "type": "array", "items": { "type": "string" } },
+        "eye_anim": { "type": "string" },
+        "body_state": { "type": "string" }
+      },
+      "required": ["type", "version", "response_id", "text", "emotion", "intensity", "voice_style", "pauses", "sound_fx", "eye_anim", "body_state"]
+    },
+    "audio_start": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "audio_start" },
+        "version": { "type": "string" },
+        "response_id": { "type": "string" },
+        "stream_id": { "type": "integer" }
+      },
+      "required": ["type", "version", "response_id", "stream_id"]
+    },
+    "audio_end": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "audio_end" },
+        "version": { "type": "string" },
+        "response_id": { "type": "string" },
+        "stream_id": { "type": "integer" }
+      },
+      "required": ["type", "version", "response_id", "stream_id"]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "error" },
+        "version": { "type": "string" },
+        "message": { "type": "string" }
+      },
+      "required": ["type", "version", "message"]
+    },
+    "health": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "health" },
+        "version": { "type": "string" },
+        "status": { "type": "string" },
+        "llm": { "type": "string" },
+        "tts": { "type": "string" },
+        "vlm": { "type": "string" }
+      },
+      "required": ["type", "version", "status", "llm", "tts", "vlm"]
+    }
+  }
+}
