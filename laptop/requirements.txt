@@ -1,16 +1,45 @@
+# WebSocket & Network
 websockets>=12.0
-pydantic>=2.6.0
-openai>=1.12.0
+aiohttp>=3.9.0
 requests>=2.31.0
+
+# Data Validation & Serialization
+pydantic>=2.6.0
+jsonschema>=4.20.0
+
+# LLM Integration
+openai>=1.12.0
+
+# TTS (Text-to-Speech)
 edge-tts>=6.1.3
+librosa>=0.10.0
+soundfile>=0.12.0
+audioread>=3.0.0
+
+# Vector Database & Embeddings
+chromadb>=0.4.0
+sentence-transformers>=2.2.0
+
+# Audio Processing
 miniaudio==1.59
 brotli==1.1.0
-torch
-torchaudio
-transformers
-accelerate
-soundfile
-librosa
-sentencepiece
-qwen-tts
-soundfile
+numpy>=1.24.0
+scipy>=1.11.0
+
+# Deep Learning (PyTorch ecosystem)
+torch>=2.0.0
+torchaudio>=2.0.0
+transformers>=4.35.0
+accelerate>=0.24.0
+sentencepiece>=0.1.99
+
+# System Monitoring & Utilities
+psutil>=5.9.0
+pygetwindow>=0.0.9; platform_system == "Windows"
+
+# Logging & Development
+customtkinter>=5.2.0
+pillow>=10.0.0
+
+# Optional: Qwen TTS (uncomment if using)
+# qwen-tts
