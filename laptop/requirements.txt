@@ -22,7 +22,7 @@ sentence-transformers>=2.2.0
 
 # Audio Processing
 miniaudio==1.59
-brotli==1.1.0
+brotli==1.2.1
 numpy>=1.24.0
 scipy>=1.11.0
 
