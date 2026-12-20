@@ -1,67 +1,64 @@
 # WAIFU (Whisper-based Avatar & Interface Frontend Utility)
 
-**A local-first AI voice and vision companion combining a Python asyncio backend (`laptop/`) with a native Kotlin/Jetpack Compose Android client (`phone/`).**
+**A local-first AI voice and vision companion**: a Python asyncio backend (`laptop/`) + a native Kotlin/Jetpack Compose Android client (`phone/`). The phone captures voice/camera/sensors; the workstation does LLM reasoning, memory, and TTS over WebSockets.
 
-> **Status:** Active Prototype · **Backend:** Python 3.12 (AsyncIO, WebSockets, SQLite, ChromaDB) · **Mobile Client:** Android (Kotlin, Jetpack Compose, MediaPipe, Whisper.cpp JNI)
+[![Status: Active Prototype](https://img.shields.io/badge/Status-Active%20Prototype-yellow)](README.md)
 
----
-
-## Overview
-
-**WAIFU** splits real-time sensor/audio capture and on-device wake/speech processing on Android from LLM reasoning, long-term memory, and TTS synthesis on a local workstation over WebSockets.
+> **Status: Active prototype — feature-rich, artifact-heavy, and legally/privacy-sensitive.** Verified (2026-12-20, master): the backend (WebSocket server, dual-memory, TTS/VLM engines, scheduler, desktop monitor) and Android client (whisper.cpp JNI, MediaPipe landmarking, notification listener, foreground mic service) are **real and substantial**, with an excellent existing `documentation/` directory (8 files). But: **privacy-heavy permissions** (notification reading, camera/face tracking, mic), **cleartext WebSocket**, **no LICENSE**, **no CI**, and **~57 MB of committed runtime artifacts** (31.7 MB `project_code_dump.txt`, logs, databases, audio, models, pyc) — plus a **personal machine path leaked in `config.json.template`** (`C:\Users\kaush\…`). Read [security.md](security.md) and [privacy-policy.md](privacy-policy.md) before use.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Phone["Android Client (phone/)<br/>Kotlin + Compose + MediaPipe + Whisper JNI"] <-->|WebSocket JSON & Binary Frames| Server["Python Backend (laptop/server.py)<br/>AsyncIO + Pydantic + Scheduler"]
-    Server --> Brain["LLM Client (laptop/brain_client.py)<br/>OpenAI-compatible / Local LLM"]
-    Server --> TTS["TTS Engine (laptop/tts_engine.py)<br/>Edge-TTS / Qwen-TTS"]
-    Server --> VLM["VLM Engine (laptop/vlm_engine.py)"]
-    Server --> Memory["Memory (laptop/db_manager.py)<br/>SQLite + ChromaDB"]
+    Phone["Android Client (phone/)<br/>Kotlin + Compose + MediaPipe + Whisper JNI"] <-->|"WebSocket JSON + binary (cleartext!)"| Server["Python Backend (laptop/server.py)<br/>AsyncIO + Pydantic + Scheduler"]
+    Server --> Brain["LLM (laptop/brain_client.py)<br/>llama-server / OpenAI-compatible"]
+    Server --> TTS["TTS (laptop/tts_engine.py)<br/>GPT-SoVITS / edge-tts"]
+    Server --> VLM["VLM (laptop/vlm_engine.py)<br/>moondream2 (opt-in)"]
+    Server --> Mem["Memory (laptop/db_manager.py)<br/>SQLite + ChromaDB"]
+    Server --> Monitor["Desktop monitor (laptop/log_panel.py)<br/>windows/notifications via pygetwindow"]
 ```
 
-## Key Capabilities
+## Key capabilities (verified in source)
 
-- **Native Android Client (`phone/`)**:
-  - Jetpack Compose UI with animated avatar eyes (`EyesUi.kt`, `MainScreen.kt`).
-  - On-device speech recognition via `whisper.cpp` JNI (`whisper-jni.cpp`, `WhisperSTT.kt`) and Android `SpeechRecognizerManager.kt`.
-  - Camera & MediaPipe landmarking (`CameraManager.kt`, `VisionProcessor.kt`, `face_landmarker.task`, `pose_landmarker.task`).
-  - Foreground audio service (`AudioForegroundService.kt`), notification listener (`WaifuNotificationListener.kt`), and device sensors (`SensorReader.kt`).
-- **Python AsyncIO Backend (`laptop/`)**:
-  - WebSocket server (`server.py`, `protocol_utils.py`, `schemas.py`) with documented JSON control frames (`laptop/docs/protocol_schema.json`).
-  - Dual memory persistence (`db_manager.py`): SQLite (`events`, `sessions`, `user_facts`) + ChromaDB vector search (`sentence-transformers`).
-  - Configurable personalities (`personalities.json`), proactive scheduler (`scheduler.py`), and desktop system monitor (`log_panel.py`).
+- **Android client:** Compose UI with animated avatar eyes (`EyesUi.kt` 27 KB, `MainScreen.kt` 26 KB); on-device STT via **whisper.cpp JNI** (`whisper-jni.cpp`, vendored ggml headers) + Android `SpeechRecognizer` fallback; **MediaPipe face/pose landmarkers** (13 MB `.task` assets) with `CameraManager`/`VisionProcessor`; **notification listener**; sensors; audio foreground service; WebSocket client.
+- **Backend:** async WebSocket protocol (documented JSON frames in `laptop/docs/protocol_schema.json` + `documentation/api_reference.md`); dual memory — SQLite (`events`, `sessions`, `user_facts`) + **ChromaDB** vector store (sentence-transformers); **personalities** (`personalities.json`, e.g. `tsundere`); proactive **scheduler** (quiet hours, focus/meeting suppression, DND, notification allowlist); **system monitor** (`log_panel.py`, customtkinter) reading active windows via `pygetwindow`.
+- **TTS:** GPT-SoVITS voice cloning (reference audio, local server :9880) with edge-tts fallback; VLM (moondream2) opt-in.
+- **Docs:** substantial existing `documentation/` (architecture 11.7 KB, api_reference 8 KB, concurrency 10.5 KB, data_flow 9.6 KB, database_memory 4.4 KB, setup_guide 7.4 KB, troubleshooting 8.9 KB, codebase_reference 13.3 KB) — preserved and cross-linked by this documentation system.
 
-## Quickstart
+## Verified gaps & risks (summary — full detail in specs)
 
-### 1. Python Backend (`laptop/`)
+| # | Gap | Detail |
+| --- | --- | --- |
+| W1 | **No LICENSE file** | Root tree has none (unknown reuse rights) |
+| W2 | **No CI** | `.github/` = issue template only; nothing builds/tests either track |
+| W3 | **Privacy-heavy permissions, no guardrails doc** | NotificationListener (all notifications), camera/face, mic, `SYSTEM_ALERT_WINDOW`, `allowBackup=true`, `usesCleartextTraffic=true` ([spec-backend.md](spec-backend.md)) |
+| W4 | **Cleartext WebSocket** (ws://, no auth) on `0.0.0.0:8765` | Anyone on the LAN can connect; `android:usesCleartextTraffic="true"` ([security.md](security.md) S1) |
+| W5 | **~57 MB committed artifacts** | `project_code_dump.txt` 31.7 MB, `waifu_server.log.3` 1 MB, `chroma.sqlite3` 188 KB, `waifu_memory.db` 28 KB, `raw_response.wav`, `reference_audio.wav` 6 MB, `.task` models 13 MB, `__pycache__/*.pyc`, `slt_embedding.npy` ([roadmap.md](roadmap.md) #2) |
+| W6 | **Personal path leak** | `config.json.template` ships `C:\Users\kaush\.lmstudio\…` ([security.md](security.md) S4) |
+| W7 | **Voice cloning asset** | `reference_audio.wav` (6 MB) — whose voice? Consent/rights undocumented ([privacy-policy.md](privacy-policy.md) §2) |
+| W8 | **Unpinned Python deps** | `requirements.txt` uses `>=` ranges incl. `torch`, `transformers`, `chromadb` ([spec-start.md](spec-start.md)) |
+
+## Quickstart (summary — full: [spec-start.md](spec-start.md))
 
 ```bash
+# Backend (Windows-oriented; setup_backend.bat exists)
 cd laptop
-python -m venv .venv
-# Activate your virtual environment, then:
+python -m venv .venv && .venv\Scripts\activate
 pip install -r requirements.txt
-cp config.json.template config.json
+cp config.json.template config.json     # EDIT paths (llm_model_path etc.)
 python validate_env.py
-python server.py
+python server.py                        # WebSocket on 0.0.0.0:8765 — see security W4
+
+# Android: open phone/ in Android Studio (NDK/CMake for whisper JNI);
+# point WebSocket config at your workstation's LAN IP.
 ```
 
-### 2. Android Client (`phone/`)
+## Documentation index (this 22-file system)
 
-Open `phone/` in Android Studio (or build with Gradle) with NDK/CMake enabled for `phone/app/src/main/cpp/CMakeLists.txt`, and point the app's WebSocket configuration to your workstation's local IP.
+README · [plan](plan.md) · [roadmap](roadmap.md) · [changelog](changelog.md) · [play-listing](play-listing.md) · [spec-start](spec-start.md) · [spec-data](spec-data.md) · [spec-ux](spec-ux.md) · [spec-delivery](spec-delivery.md) · [spec-visual](spec-visual.md) · [spec-errors](spec-errors.md) · [spec-i18n](spec-i18n.md) · [spec-backend](spec-backend.md) · [spec-ci](spec-ci.md) · [spec-engine](spec-engine.md) · [security](security.md) · [privacy-policy](privacy-policy.md) · [terms-of-service](terms-of-service.md) · [research-log](research-log.md) · [glossary](glossary.md) · [decisions](decisions.md) · [commits](commits.md)
 
-## Documentation
-
-Detailed system documentation lives in [`documentation/`](documentation/README.md):
-
-- [`documentation/architecture.md`](documentation/architecture.md) — Sub-system topologies and component breakdown
-- [`documentation/api_reference.md`](documentation/api_reference.md) — WebSocket JSON frames and binary protocol
-- [`documentation/database_memory.md`](documentation/database_memory.md) — SQLite schemas and ChromaDB collections
-- [`documentation/setup_guide.md`](documentation/setup_guide.md) — Environment, `config.json`, and Android NDK setup
-- [`documentation/concurrency_model.md`](documentation/concurrency_model.md) — AsyncIO event loop and Kotlin coroutines
-- [`documentation/troubleshooting.md`](documentation/troubleshooting.md) — Diagnostics and common fixes
+**Pre-existing deep docs (preserved):** [`documentation/`](documentation/README.md) — architecture, API reference, concurrency model, data-flow pipelines, database/memory, setup guide, troubleshooting, codebase reference.
 
 ## License
 
-No repository-level `LICENSE` file is currently present. Reuse permissions should be confirmed with the repository owner.
+**None present.** Until a LICENSE is added (roadmap #1), default "all rights reserved" applies. Third-party components: whisper.cpp (MIT), MediaPipe Tasks (Apache-2.0), GPT-SoVITS (MIT), edge-tts (unofficial Google binding — ToS), sentence-transformers (Apache-2.0) — each applies separately ([terms-of-service.md](terms-of-service.md)).
